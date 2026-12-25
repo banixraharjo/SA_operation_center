@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SRP S&amp;A OPERATION CENTER</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      /* Pantone 7731 C (#228848) & Pantone 7409 C (#F0B323) */
+      --p7731: #228848;
+      --p7731-dark: #15592f;
+      --p7731-deep: #0d3a1e;
+      --p7731-light: #e6f3eb;
+      --p7409: #f0b323;
+      --p7409-dark: #c78f0c;
+      --p7409-light: #fdf5df;
+      --cream: #f5f9f6;
+      --surface: #ffffff;
+      --ink: #0f2618;
+      --muted: #466352;
+      --border: #c5dccd;
+      --danger: #a62626;
+      --radius: 14px;
+      --shadow: 0 10px 28px rgba(13, 58, 30, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--p7731-deep) 0, var(--p7731-deep) 210px, var(--cream) 210px);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 24px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      color: #fff;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.2vw, 1.6rem);
+      letter-spacing: 0.08em;
+      color: var(--p7409);
+      font-weight: 800;
+    }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .sync-bar {
+      max-width: 1380px;
+      margin: 0 auto 12px;
+      padding: 0 24px;
+    }
+    .sync-card {
+      background: var(--p7731-dark);
+      border: 1px solid var(--p7409);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #f3faf5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+    }
+    .sync-inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sync-inputs input {
+      background: var(--p7731-deep); color: #fff; border: 1px solid var(--p7731);
+      border-radius: 8px; padding: 6px 9px; font-size: 0.8rem; min-width: 185px;
+    }
+    .status-pill {
+      padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.75rem;
+      background: var(--p7731); color: var(--p7409); border: 1px solid var(--p7409);
+    }
+
+    .workspace {
+      max-width: 1380px; margin: 0 auto; padding: 6px 24px 40px;
+      display: grid; grid-template-columns: 1.05fr 1fr 0.95fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .workspace { grid-template-columns: 1fr 1fr; }
+      .part-notes { grid-column: 1 / -1; }
+    }
+    @media (max-width: 780px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 4px solid var(--p7409); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 18px;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .panel-title { margin: 0; font-size: 1rem; color: var(--p7731-dark); font-weight: 800; }
+
+    .month-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--p7731); color: #fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;
+    }
+    .month-label { font-weight: 700; color: var(--p7409); font-size: 1rem; }
+    .keypad { display: flex; gap: 6px; align-items: center; }
+    .key-btn {
+      width: 38px; height: 36px; border-radius: 8px; border: 1px solid var(--p7409);
+      background: var(--p7731-dark); color: var(--p7409); font-weight: 800; font-size: 0.95rem;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .key-btn:hover { background: var(--p7409); color: var(--p7731-deep); }
+    .key-btn.today-btn { width: auto; padding: 0 10px; font-size: 0.75rem; }
+
+    .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-weekdays div { font-size: 0.74rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .day-cell {
+      min-height: 44px; border-radius: 8px; border: 1px solid transparent; background: var(--cream);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 600;
+    }
+    .day-cell.muted { opacity: 0.35; }
+    .day-cell.today { border-color: var(--p7409-dark); background: var(--p7409-light); }
+    .day-cell.selected { background: var(--p7731); color: #fff; }
+    .day-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--p7409); margin-top: 2px; }
+    .day-cell.selected .day-dot { background: var(--p7409-light); }
+
+    .todo-section-top { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .todo-section-top h3 { margin: 0; font-size: 0.9rem; color: var(--p7731-dark); }
+    .todo-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 310px; overflow: auto; }
+    .todo-item {
+      border: 1px solid var(--border); border-left: 4px solid var(--p7731); border-radius: 10px;
+      padding: 10px 12px; background: #fff; display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+    }
+    .todo-item.active { border-color: var(--p7409-dark); border-left-color: var(--p7409); background: var(--p7409-light); }
+    .todo-item.done .todo-title { text-decoration: line-through; color: var(--muted); }
+    .todo-meta { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--p7731-dark); margin-bottom: 4px; }
+    .field input, .field textarea, .field select {
+      width: 100%; border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px;
+      font-family: inherit; font-size: 0.88rem; color: var(--ink); background: #fff;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus {
+      outline: 2px solid var(--p7409); border-color: var(--p7731);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn { border: 0; border-radius: 9px; padding: 8px 12px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-primary { background: var(--p7731); color: var(--p7409-light); }
+    .btn-gold { background: var(--p7409); color: var(--p7731-deep); }
+    .btn-ghost { background: var(--p7731-light); color: var(--p7731-dark); }
+    .btn-danger { background: #fdecec; color: var(--danger); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .note-group { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; background: var(--cream); }
+    .note-group-date {
+      background: var(--p7731); color: var(--p7409-light); padding: 7px 12px;
+      font-size: 0.8rem; font-weight: 700; display: flex; justify-content: space-between;
+    }
+    .note-card { background: #fff; border-top: 1px solid var(--border); padding: 11px 12px; }
+    .note-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .note-card h4 { margin: 0; font-size: 0.92rem; color: var(--p7731-dark); }
+    .note-card p { margin: 0; font-size: 0.85rem; color: var(--ink); white-space: pre-wrap; }
+    .empty {
+      text-align: center; color: var(--muted); font-size: 0.84rem;
+      padding: 18px 10px; border: 1px dashed var(--border); border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>SRP S&amp;A OPERATION CENTER</h1>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-ghost" id="refreshCloudBtn">Refresh Sync</button>
+      <button type="button" class="btn btn-gold" id="exportJsonBtn">Export JSON</button>
+      <label class="btn btn-ghost" style="margin:0;">
+        Import JSON <input type="file" id="importJsonInput" accept="application/json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <div class="sync-bar">
+    <div class="sync-card">
+      <div class="sync-inputs">
+        <span class="status-pill" id="syncStatus">Local Only</span>
+        <input id="sbUrl" type="url" placeholder="Supabase Project URL (hhttps://jxdpjlylygixuhikzcvs.supabase.co)" />
+        <input id="sbKey" type="password" placeholder="Supabase anon / publishable key" />
+        <button type="button" class="btn btn-gold" id="connectSbBtn">Connect</button>
+      </div>
+      <div class="sync-inputs" id="authControls">
+        <input id="authEmail" type="email" placeholder="Teammate email (optional in test mode)" style="min-width:210px;" />
+        <button type="button" class="btn btn-ghost" id="sendMagicLinkBtn">Send Login Link</button>
+        <button type="button" class="btn btn-danger" id="signOutBtn" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Calendar & To-Do -->
+    <section class="panel part-calendar" id="part-calendar">
+      <div class="panel-header">
+        <h2 class="panel-title">Calendar &amp; To-Do</h2>
+        <button type="button" class="btn btn-ghost" id="showAllMonthBtn">All Month Tasks</button>
+      </div>
+      <div class="month-bar">
+        <div class="month-label" id="monthLabel">December 2026</div>
+        <div class="keypad">
+          <button type="button" class="key-btn today-btn" id="todayKeyBtn">Today</button>
+          <button type="button" class="key-btn" id="monthUpBtn" title="Previous Month (ArrowUp)">&#9650;</button>
+          <button type="button" class="key-btn" id="monthDownBtn" title="Next Month (ArrowDown)">&#9660;</button>
+        </div>
+      </div>
+      <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+      <div class="cal-days" id="calendarGrid"></div>
+      <div class="todo-section-top">
+        <h3 id="todoListHeading">To-Do List</h3>
+        <button type="button" class="btn btn-gold" id="newTodoBtn">+ New To-Do</button>
+      </div>
+      <div class="todo-list" id="todoList"></div>
+    </section>
+
+    <!-- To-Do Details Mode -->
+    <section class="panel part-details" id="part-details">
+      <div class="panel-header">
+        <h2 class="panel-title">To-Do Details Mode</h2>
+        <span id="selectedTaskIndicator" style="font-size:0.78rem;color:var(--muted);font-weight:700;">New Draft</span>
+      </div>
+      <form id="detailForm">
+        <input type="hidden" id="taskId" />
+        <div class="field"><label for="taskTitle">Task Title</label><input id="taskTitle" type="text" required /></div>
+        <div class="field"><label for="taskObjective">Objective</label><textarea id="taskObjective" rows="2"></textarea></div>
+        <div class="field"><label for="taskCaption">Caption / Summary</label><input id="taskCaption" type="text" /></div>
+        <div class="row-2">
+          <div class="field"><label for="taskAssignee">Who Needs to Do It</label><input id="taskAssignee" type="text" /></div>
+          <div class="field"><label for="taskWhen">When (Date &amp; Time)</label><input id="taskWhen" type="datetime-local" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority"><option>Normal</option><option>High</option><option>Critical</option></select>
+          </div>
+          <div class="field">
+            <label for="taskStatus">Status</label>
+            <select id="taskStatus"><option>Open</option><option>In Progress</option><option>Completed</option></select>
+          </div>
+        </div>
+        <div class="field"><label for="taskNotes">Additional Details / Evidence</label><textarea id="taskNotes" rows="3"></textarea></div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Save To-Do Details</button>
+          <button type="button" class="btn btn-ghost" id="clearDetailBtn">Reset Form</button>
+          <button type="button" class="btn btn-danger" id="deleteTaskBtn">Delete</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Free Notes -->
+    <section class="panel part-notes" id="part-notes">
+      <div class="panel-header">
+        <h2 class="panel-title">Free Notes</h2>
+        <input id="noteSearch" type="search" placeholder="Search title or note..." style="max-width:190px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.82rem;" />
+      </div>
+      <form id="noteForm">
+        <div class="row-2">
+          <div class="field"><label for="noteDate">Date</label><input id="noteDate" type="date" required /></div>
+          <div class="field"><label for="noteTitle">Title</label><input id="noteTitle" type="text" required /></div>
+        </div>
+        <div class="field"><label for="noteBody">Free Note Content</label><textarea id="noteBody" rows="3" required></textarea></div>
+        <div class="btn-row" style="margin-bottom:14px;"><button type="submit" class="btn btn-gold">Add Organized Note</button></div>
+      </form>
+      <div id="notesGroupedContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_SUPABASE_URL = "https://jxdpjlylygixuhikzcvs.supabase.co";
+    const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_-vhtiJTnftooLbcsbeQCfg_jYqFpMEE";
+
+    const STORAGE_KEY = "srp_sa_operation_center_v2";
+    const SB_CFG_KEY = "srp_sa_sb_cfg_v1";
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+    let state = {
+      viewYear: now.getFullYear(), viewMonth: now.getMonth(),
+      selectedDate: todayIso, filterByDate: true, selectedTaskId: null,
+      tasks: [], notes: []
+    };
+
+    let sb = null;
+    let currentUser = null;
+    let channel = null;
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch {}
+    }
+    function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function setStatus(text) { document.getElementById("syncStatus").textContent = text; }
+
+    function getActorLabel() {
+      return currentUser?.email || "Test User (Anon)";
+    }
+
+    async function initSupabase(url, key) {
+      url = (url || "").trim();
+      key = (key || "").trim();
+      if (!url || !key || !window.supabase) {
+        sb = null;
+        setStatus("Local Only");
+        return;
+      }
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+      sb = window.supabase.createClient(url, key);
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user || null;
+      updateAuthUi();
+
+      sb.auth.onAuthStateChange((_evt, sess) => {
+        currentUser = sess?.user || null;
+        updateAuthUi();
+        pullFromSupabase().then(subscribeRealtime);
+      });
+
+      await pullFromSupabase();
+      subscribeRealtime();
+    }
+
+    function updateAuthUi() {
+      const signOutBtn = document.getElementById("signOutBtn");
+      if (currentUser) {
+        signOutBtn.style.display = "inline-block";
+        setStatus(`Live: ${currentUser.email}`);
+      } else {
+        signOutBtn.style.display = "none";
+        setStatus(sb ? "Live (Test Mode: Anon)" : "Local Only");
+      }
+    }
+
+    function mapTaskFromDb(r) {
+      return {
+        id: r.id, title: r.title, objective: r.objective || "", caption: r.caption || "",
+        assignee: r.assignee || "", when: r.when_iso || "", priority: r.priority || "Normal",
+        status: r.status || "Open", notes: r.notes || "", updatedBy: r.updated_by || ""
+      };
+    }
+    function mapTaskToDb(t) {
+      return {
+        id: t.id, title: t.title, objective: t.objective || "", caption: t.caption || "",
+        assignee: t.assignee || "", when_iso: t.when || "", priority: t.priority || "Normal",
+        status: t.status || "Open", notes: t.notes || "", updated_by: getActorLabel()
+      };
+    }
+    function mapNoteFromDb(r) {
+      return { id: r.id, date: r.note_date, title: r.title, body: r.body, updatedBy: r.updated_by || "" };
+    }
+    function mapNoteToDb(n) {
+      return { id: n.id, note_date: n.date, title: n.title, body: n.body, updated_by: getActorLabel() };
+    }
+
+    async function pullFromSupabase() {
+      if (!sb) return;
+      const [tRes, nRes] = await Promise.all([
+        sb.from("tasks").select("*").order("updated_at", { ascending: false }),
+        sb.from("notes").select("*").order("note_date", { ascending: false })
+      ]);
+      if (tRes.error || nRes.error) {
+        setStatus("Sync Error");
+        return;
+      }
+      state.tasks = (tRes.data || []).map(mapTaskFromDb);
+      state.notes = (nRes.data || []).map(mapNoteFromDb);
+      saveLocal();
+      renderAll();
+      updateAuthUi();
+    }
+
+    async function upsertTaskCloud(task) {
+      saveLocal();
+      if (!sb) return;
+      const { error } = await sb.from("tasks").upsert(mapTaskToDb(task));
+      if (error) setStatus("Save Error");
+    }
+
+    async function deleteTaskCloud(id) {
+      saveLocal();
+      if (!sb) return;
+      const { error } = await sb.from("tasks").delete().eq("id", id);
+      if (error) setStatus("Delete Error");
+    }
+
+    async function upsertNoteCloud(note) {
+      saveLocal();
+      if (!sb) return;
+      const { error } = await sb.from("notes").upsert(mapNoteToDb(note));
+      if (error) setStatus("Save Error");
+    }
+
+    async function deleteNoteCloud(id) {
+      saveLocal();
+      if (!sb) return;
+      const { error } = await sb.from("notes").delete().eq("id", id);
+      if (error) setStatus("Delete Error");
+    }
+
+    function subscribeRealtime() {
+      if (!sb) return;
+      if (channel) sb.removeChannel(channel);
+      channel = sb
+        .channel("srp-sa-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, () => pullFromSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "notes" }, () => pullFromSupabase())
+        .subscribe();
+    }
+
+    document.getElementById("connectSbBtn").addEventListener("click", () => {
+      initSupabase(document.getElementById("sbUrl").value, document.getElementById("sbKey").value);
+    });
+    document.getElementById("sendMagicLinkBtn").addEventListener("click", async () => {
+      if (!sb) return alert("Connect Supabase URL and key first.");
+      const email = document.getElementById("authEmail").value.trim();
+      if (!email) return alert("Enter a teammate email.");
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.href.split("#")[0] }
+      });
+      alert(error ? error.message : "Magic login link sent! Check your email.");
+    });
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      if (sb) await sb.auth.signOut();
+    });
+    document.getElementById("refreshCloudBtn").addEventListener("click", pullFromSupabase);
+
+    function shiftMonth(delta) {
+      const d = new Date(state.viewYear, state.viewMonth + delta, 1);
+      state.viewYear = d.getFullYear(); state.viewMonth = d.getMonth();
+      state.selectedDate = `${state.viewYear}-${pad(state.viewMonth + 1)}-01`;
+      saveLocal(); renderAll();
+    }
+    document.getElementById("monthUpBtn").addEventListener("click", () => shiftMonth(-1));
+    document.getElementById("monthDownBtn").addEventListener("click", () => shiftMonth(1));
+    document.getElementById("todayKeyBtn").addEventListener("click", () => {
+      state.viewYear = now.getFullYear(); state.viewMonth = now.getMonth();
+      state.selectedDate = todayIso; state.filterByDate = true;
+      saveLocal(); renderAll();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowUp") { e.preventDefault(); shiftMonth(-1); }
+      if (e.key === "ArrowDown") { e.preventDefault(); shiftMonth(1); }
+    });
+
+    function renderCalendar() {
+      const names = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById("monthLabel").textContent = `${names[state.viewMonth]} ${state.viewYear}`;
+      const firstDay = new Date(state.viewYear, state.viewMonth, 1).getDay();
+      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      const prevDays = new Date(state.viewYear, state.viewMonth, 0).getDate();
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+      const taskDates = new Set(state.tasks.map((t) => (t.when || "").slice(0, 10)));
+
+      for (let i = firstDay - 1; i >= 0; i--) {
+        const c = document.createElement("div"); c.className = "day-cell muted"; c.textContent = prevDays - i; grid.appendChild(c);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${state.viewYear}-${pad(state.viewMonth + 1)}-${pad(day)}`;
+        const c = document.createElement("button"); c.type = "button"; c.className = "day-cell";
+        if (iso === todayIso) c.classList.add("today");
+        if (state.filterByDate && iso === state.selectedDate) c.classList.add("selected");
+        c.innerHTML = `<span>${day}</span>${taskDates.has(iso) ? '<span class="day-dot"></span>' : ""}`;
+        c.addEventListener("click", () => { state.selectedDate = iso; state.filterByDate = true; renderCalendar(); renderTodos(); });
+        grid.appendChild(c);
+      }
+    }
+
+    function renderTodos() {
+      const ym = `${state.viewYear}-${pad(state.viewMonth + 1)}`;
+      const filtered = state.tasks.filter((t) => {
+        const d = (t.when || "").slice(0, 10);
+        return state.filterByDate ? d === state.selectedDate : d.startsWith(ym);
+      });
+      document.getElementById("todoListHeading").textContent = state.filterByDate
+        ? `To-Do for ${state.selectedDate} (${filtered.length})`
+        : `All To-Do in ${ym} (${filtered.length})`;
+      const list = document.getElementById("todoList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">No tasks here yet. Click <strong>+ New To-Do</strong>.</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      filtered.forEach((task) => {
+        const item = document.createElement("div");
+        item.className = `todo-item ${task.id === state.selectedTaskId ? "active" : ""} ${task.status === "Completed" ? "done" : ""}`;
+        const chk = document.createElement("input");
+        chk.type = "checkbox"; chk.checked = task.status === "Completed";
+        chk.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          task.status = chk.checked ? "Completed" : "Open";
+          await upsertTaskCloud(task);
+          renderTodos();
+        });
+        const body = document.createElement("div"); body.style.flex = "1";
+        body.innerHTML = `
+          <div class="todo-title" style="font-weight:700;font-size:0.9rem;">${esc(task.title)}</div>
+          <div class="todo-meta">${task.assignee ? `Owner: <strong>${esc(task.assignee)}</strong> &middot; ` : ""}${esc((task.when || "").replace("T", " ") || "No date")} &middot; ${esc(task.priority)}</div>
+        `;
+        item.append(chk, body);
+        item.addEventListener("click", () => { state.selectedTaskId = task.id; populateDetailForm(task); renderTodos(); });
+        list.appendChild(item);
+      });
+    }
+
+    function populateDetailForm(t) {
+      document.getElementById("taskId").value = t ? t.id : "";
+      document.getElementById("taskTitle").value = t ? t.title : "";
+      document.getElementById("taskObjective").value = t ? t.objective || "" : "";
+      document.getElementById("taskCaption").value = t ? t.caption || "" : "";
+      document.getElementById("taskAssignee").value = t ? t.assignee || "" : "";
+      document.getElementById("taskWhen").value = t ? t.when || `${state.selectedDate}T09:00` : `${state.selectedDate}T09:00`;
+      document.getElementById("taskPriority").value = t ? t.priority || "Normal" : "Normal";
+      document.getElementById("taskStatus").value = t ? t.status || "Open" : "Open";
+      document.getElementById("taskNotes").value = t ? t.notes || "" : "";
+      document.getElementById("selectedTaskIndicator").textContent = t ? `Editing: ${t.id}` : "New Draft";
+    }
+
+    document.getElementById("detailForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("taskId").value || `t-${Date.now()}`;
+      const task = {
+        id,
+        title: document.getElementById("taskTitle").value.trim(),
+        objective: document.getElementById("taskObjective").value.trim(),
+        caption: document.getElementById("taskCaption").value.trim(),
+        assignee: document.getElementById("taskAssignee").value.trim(),
+        when: document.getElementById("taskWhen").value,
+        priority: document.getElementById("taskPriority").value,
+        status: document.getElementById("taskStatus").value,
+        notes: document.getElementById("taskNotes").value.trim()
+      };
+      const idx = state.tasks.findIndex((x) => x.id === id);
+      if (idx >= 0) state.tasks[idx] = task; else state.tasks.unshift(task);
+      state.selectedTaskId = id;
+      if (task.when) state.selectedDate = task.when.slice(0, 10);
+      await upsertTaskCloud(task);
+      renderAll();
+    });
+
+    document.getElementById("newTodoBtn").addEventListener("click", () => { state.selectedTaskId = null; populateDetailForm(null); });
+    document.getElementById("clearDetailBtn").addEventListener("click", () => { state.selectedTaskId = null; populateDetailForm(null); });
+    document.getElementById("deleteTaskBtn").addEventListener("click", async () => {
+      const id = document.getElementById("taskId").value;
+      if (!id) return;
+      state.tasks = state.tasks.filter((x) => x.id !== id);
+      state.selectedTaskId = null;
+      await deleteTaskCloud(id);
+      populateDetailForm(null); renderAll();
+    });
+    document.getElementById("showAllMonthBtn").addEventListener("click", () => { state.filterByDate = !state.filterByDate; renderCalendar(); renderTodos(); });
+
+    document.getElementById("noteDate").value = todayIso;
+    document.getElementById("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const note = {
+        id: `n-${Date.now()}`,
+        date: document.getElementById("noteDate").value,
+        title: document.getElementById("noteTitle").value.trim(),
+        body: document.getElementById("noteBody").value.trim()
+      };
+      state.notes.push(note);
+      document.getElementById("noteTitle").value = "";
+      document.getElementById("noteBody").value = "";
+      await upsertNoteCloud(note);
+      renderNotes();
+    });
+    document.getElementById("noteSearch").addEventListener("input", renderNotes);
+
+    function renderNotes() {
+      const q = document.getElementById("noteSearch").value.trim().toLowerCase();
+      const items = state.notes.filter((n) => !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q) || n.date.includes(q));
+      const container = document.getElementById("notesGroupedContainer");
+      if (!items.length) { container.innerHTML = `<div class="empty">No matching notes.</div>`; return; }
+      const groups = new Map();
+      items.slice().sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
+        .forEach((n) => { if (!groups.has(n.date)) groups.set(n.date, []); groups.get(n.date).push(n); });
+      container.innerHTML = "";
+      groups.forEach((list, date) => {
+        const g = document.createElement("div"); g.className = "note-group";
+        g.innerHTML = `<div class="note-group-date"><span>${esc(date)}</span><span>${list.length} note(s)</span></div>`;
+        list.forEach((n) => {
+          const card = document.createElement("div"); card.className = "note-card";
+          card.innerHTML = `<div class="note-card-head"><h4>${esc(n.title)}</h4><button type="button" class="btn btn-danger" style="padding:3px 8px;font-size:0.74rem;">Delete</button></div><p>${esc(n.body)}</p>`;
+          card.querySelector("button").addEventListener("click", async () => {
+            state.notes = state.notes.filter((x) => x.id !== n.id);
+            await deleteNoteCloud(n.id);
+            renderNotes();
+          });
+          g.appendChild(card);
+        });
+        container.appendChild(g);
+      });
+    }
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ tasks: state.tasks, notes: state.notes }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `srp-sa-operation-center-${todayIso}.json`;
+      a.click();
+    });
+    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const parsed = JSON.parse(await file.text());
+      if (Array.isArray(parsed.tasks)) {
+        const map = new Map(state.tasks.map((t) => [t.id, t]));
+        parsed.tasks.forEach((t) => map.set(t.id, t));
+        state.tasks = [...map.values()];
+        for (const t of parsed.tasks) await upsertTaskCloud(t);
+      }
+      if (Array.isArray(parsed.notes)) {
+        const map = new Map(state.notes.map((n) => [n.id, n]));
+        parsed.notes.forEach((n) => map.set(n.id, n));
+        state.notes = [...map.values()];
+        for (const n of parsed.notes) await upsertNoteCloud(n);
+      }
+      saveLocal(); renderAll();
+      e.target.value = "";
+    });
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function renderAll() { renderCalendar(); renderTodos(); renderNotes(); }
+
+    loadLocal();
+    renderAll();
+    try {
+      const savedCfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || "null");
+      const url = savedCfg?.url || DEFAULT_SUPABASE_URL;
+      const key = savedCfg?.key || DEFAULT_SUPABASE_ANON_KEY;
+      document.getElementById("sbUrl").value = url;
+      document.getElementById("sbKey").value = key;
+      if (url && key) initSupabase(url, key);
+    } catch {}
+  </script>
+</body>
+</html>
