@@ -55,6 +55,7 @@
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .sync-bar {
+      display: none;
       max-width: 1380px;
       margin: 0 auto 12px;
       padding: 0 24px;
@@ -192,7 +193,7 @@
     <div class="sync-card">
       <div class="sync-inputs">
         <span class="status-pill" id="syncStatus">Local Only</span>
-        <input id="sbUrl" type="url" placeholder="Supabase Project URL (hhttps://jxdpjlylygixuhikzcvs.supabase.co)" />
+        <input id="sbUrl" type="url" placeholder="Supabase Project URL (https://jxdpjlylygixuhikzcvs.supabase.co)" />
         <input id="sbKey" type="password" placeholder="Supabase anon / publishable key" />
         <button type="button" class="btn btn-gold" id="connectSbBtn">Connect</button>
       </div>
