@@ -7,7 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      /* Pantone 7731 C (#228848) & Pantone 7409 C (#F0B323) */
+      /* Default: Green Gold (Pantone 7731 C #228848 & Pantone 7409 C #F0B323) */
       --p7731: #228848;
       --p7731-dark: #15592f;
       --p7731-deep: #0d3a1e;
@@ -25,11 +25,72 @@
       --shadow: 0 10px 28px rgba(13, 58, 30, 0.09);
     }
 
+    body[data-theme="purple-pink"] {
+      --p7731: #6d28d9;
+      --p7731-dark: #4c1d95;
+      --p7731-deep: #2e1065;
+      --p7731-light: #f3e8ff;
+      --p7409: #f472b6;
+      --p7409-dark: #db2777;
+      --p7409-light: #fdf2f8;
+      --cream: #faf5ff;
+      --ink: #24103a;
+      --muted: #6b5285;
+      --border: #e2d1f7;
+      --shadow: 0 10px 28px rgba(46, 16, 101, 0.09);
+    }
+
+    body[data-theme="black-green-neon"] {
+      --p7731: #1f9d55;
+      --p7731-dark: #0e2416;
+      --p7731-deep: #070b08;
+      --p7731-light: #e6f4ec;
+      --p7409: #4ade80;
+      --p7409-dark: #15803d;
+      --p7409-light: #eefaf2;
+      --cream: #f2f7f4;
+      --ink: #0b160e;
+      --muted: #45614e;
+      --border: #c4dccb;
+      --shadow: 0 10px 28px rgba(7, 11, 8, 0.14);
+      background: linear-gradient(180deg, #070b08 0, #070b08 210px, var(--cream) 210px);
+    }
+
+    body[data-theme="teal-salem"] {
+      --p7731: #0f766e;
+      --p7731-dark: #115e59;
+      --p7731-deep: #083330;
+      --p7731-light: #e6f4f2;
+      --p7409: #f28b66;
+      --p7409-dark: #c96442;
+      --p7409-light: #fff1ec;
+      --cream: #f4f9f8;
+      --ink: #0e2624;
+      --muted: #466562;
+      --border: #c3dbd8;
+      --shadow: 0 10px 28px rgba(8, 51, 48, 0.09);
+    }
+
+    body[data-theme="burgundy-blush"] {
+      --p7731: #7f1d38;
+      --p7731-dark: #5c1327;
+      --p7731-deep: #360815;
+      --p7731-light: #f9eaee;
+      --p7409: #f4b6c2;
+      --p7409-dark: #cf7d90;
+      --p7409-light: #fff4f6;
+      --cream: #fbf6f7;
+      --ink: #290e16;
+      --muted: #6e4e57;
+      --border: #e8cfd5;
+      --shadow: 0 10px 28px rgba(54, 8, 21, 0.09);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
-      background: linear-gradient(180deg, var(--p7731-deep) 0, var(--p7731-deep) 210px, var(--cream) 210px);
+      background: linear-gradient(180deg, var(--p7731) 0, var(--p7731) 210px, var(--cream) 210px);
       color: var(--ink);
       min-height: 100vh;
     }
@@ -53,6 +114,21 @@
       font-weight: 800;
     }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .theme-select {
+      border: 1px solid var(--p7409);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: var(--p7731-dark);
+      color: #fff;
+      cursor: pointer;
+    }
+    .theme-select:focus {
+      outline: 2px solid var(--p7409);
+      outline-offset: 1px;
+    }
 
     .sync-bar {
       display: none;
@@ -187,6 +263,13 @@
       <label class="btn btn-ghost" style="margin:0;">
         Import JSON <input type="file" id="importJsonInput" accept="application/json" hidden />
       </label>
+      <select id="themeSelect" class="theme-select" aria-label="Choose theme color">
+        <option value="green-gold">Default</option>
+        <option value="purple-pink">Purple Pink</option>
+        <option value="black-green-neon">Black Green</option>
+        <option value="teal-salem">Teal Salem</option>
+        <option value="burgundy-blush">Burgundy Blush</option>
+      </select>
     </div>
   </header>
 
@@ -275,7 +358,7 @@
           <div class="field"><label for="noteDate">Date</label><input id="noteDate" type="date" required /></div>
           <div class="field"><label for="noteTitle">Title</label><input id="noteTitle" type="text" required /></div>
         </div>
-        <div class="field"><label for="noteBody">Free Note Content</label><textarea id="noteBody" rows="3" required></textarea></div>
+        <div class="field"><label for="noteBody">Note Content</label><textarea id="noteBody" rows="3" required></textarea></div>
         <div class="btn-row" style="margin-bottom:14px;"><button type="submit" class="btn btn-gold">Add Organized Note</button></div>
       </form>
       <div id="notesGroupedContainer"></div>
@@ -288,9 +371,27 @@
 
     const STORAGE_KEY = "srp_sa_operation_center_v2";
     const SB_CFG_KEY = "srp_sa_sb_cfg_v1";
+    const THEME_KEY = "srp_sa_theme_v1";
+    const VALID_THEMES = new Set(["green-gold", "purple-pink", "black-green-neon", "teal-salem", "burgundy-blush"]);
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+    function applyTheme(theme) {
+      const next = VALID_THEMES.has(theme) ? theme : "green-gold";
+      if (next === "green-gold") {
+        document.body.removeAttribute("data-theme");
+      } else {
+        document.body.dataset.theme = next;
+      }
+      const sel = document.getElementById("themeSelect");
+      if (sel) sel.value = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+    }
+
+    const themeSelect = document.getElementById("themeSelect");
+    themeSelect.addEventListener("change", (e) => applyTheme(e.target.value));
+    try { applyTheme(localStorage.getItem(THEME_KEY) || "green-gold"); } catch { applyTheme("green-gold"); }
 
     let state = {
       viewYear: now.getFullYear(), viewMonth: now.getMonth(),
